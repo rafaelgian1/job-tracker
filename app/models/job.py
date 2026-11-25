@@ -1,10 +1,11 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum, ForeignKey, Text
+from sqlalchemy import DateTime, Enum, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.core.timezone_utc import utc_now
 
 if TYPE_CHECKING:
     from app.models.job_analysis import JobAnalysis
@@ -35,7 +36,9 @@ class Job(Base):
     url: Mapped[str] = mapped_column(nullable=True)
     salary_range: Mapped[str] = mapped_column(nullable=True)
     notes: Mapped[str] = mapped_column(Text, nullable=True)
-    applied_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    applied_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
     updated_at: Mapped[datetime] = mapped_column(
-        default=datetime.now, onupdate=datetime.now
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
