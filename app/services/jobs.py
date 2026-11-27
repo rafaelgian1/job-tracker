@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import JobError
@@ -17,7 +18,7 @@ def create_job_service(user_id, session: Session, job):
         salary_range=job.salary_range,
         notes=job.notes,
         user_id=user_id,
-        applied_at=job.applied_at
+        applied_at=job.applied_at,
     )
     session.add(db_job)
     session.commit()
@@ -26,19 +27,23 @@ def create_job_service(user_id, session: Session, job):
 
 
 def read_job_applications_service(user_id, session: Session):
-    jobs = session.query(Job).filter(Job.user_id == user_id).all()
+    jobs = session.scalars(select(Job).where(Job.user_id == user_id)).all()
     return jobs
 
 
 def read_specific_job_application_service(user_id, session: Session, job_id):
-    job = session.query(Job).filter(Job.user_id == user_id, Job.id == job_id).first()
+    job = session.scalars(
+        select(Job).where(Job.user_id == user_id, Job.id == job_id)
+    ).first()
     if not job:
         raise JobError(message="Job not found", error_code=404)
     return job
 
 
 def update_job_application_service(user_id, session: Session, job_id, job_data):
-    job = session.query(Job).filter(Job.user_id == user_id, Job.id == job_id).first()
+    job = session.scalars(
+        select(Job).where(Job.user_id == user_id, Job.id == job_id)
+    ).first()
     if not job:
         raise JobError(message="Job not found", error_code=404)
     for key, value in job_data.model_dump(exclude_unset=True).items():
@@ -51,7 +56,9 @@ def update_job_application_service(user_id, session: Session, job_id, job_data):
 
 
 def delete_job_application_service(user_id, session: Session, job_id):
-    job = session.query(Job).filter(Job.user_id == user_id, Job.id == job_id).first()
+    job = session.scalars(
+        select(Job).where(Job.user_id == user_id, Job.id == job_id)
+    ).first()
     if not job:
         raise JobError(message="Job not found", error_code=404)
     session.delete(job)

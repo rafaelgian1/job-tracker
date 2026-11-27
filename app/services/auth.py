@@ -1,4 +1,5 @@
 from jose import JWTError
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,7 +20,7 @@ from app.models.user import User
 
 
 def login_user(user, session: Session):
-    db_user = session.query(User).filter(User.email == user.username).first()
+    db_user = session.scalars(select(User).where(User.email == user.username)).first()
     if db_user is None or not verify_password(user.password, db_user.hashed_password):
         raise AuthError(message="Invalid email or password!", error_code=401)
 
