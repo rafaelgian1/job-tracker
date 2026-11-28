@@ -10,7 +10,7 @@ test_db_url = f"postgresql+psycopg://{settings.postgres_user}:{settings.postgres
 test_engine = create_engine(test_db_url, echo=True)
 
 
-@pytest.fixture(autouse=True, scope="session")
+@pytest.fixture(autouse=True)
 def create_tables_in_test_db():
     Base.metadata.create_all(test_engine)
     yield
