@@ -104,3 +104,20 @@ def test_refresh_token_with_valid_refresh_token_returns_new_access_token():
     response = client.get("/jobs", headers={"Authorization": f"Bearer {access_token}"})
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_refresh_with_access_token_returns_401():
+    response = client.post(
+        "/register/", json={"email": test_email, "password": test_password}
+    )
+    assert response.status_code == 201
+
+    response = client.post(
+        "/login", data={"username": test_email, "password": test_password}
+    )
+    assert response.status_code == 200
+
+    access_token = response.json().get("access_token")
+    response = client.post("/refresh/token", json={"refresh_token": access_token})
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid token type"}
