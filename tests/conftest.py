@@ -1,5 +1,6 @@
 import pytest
 import redis
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -30,6 +31,49 @@ def while_running_tests_write_to_redis_test(monkeypatch):
     monkeypatch.setattr(token_store, "r", r_test)
     yield
     r_test.flushdb()
+
+
+@pytest.fixture()
+def client():
+    return TestClient(app)
+
+
+@pytest.fixture()
+def register_and_login_user(client):
+    test_email = "test@example.com"
+    test_password = "password12345"
+    response = client.post(
+        "/register/", json={"email": test_email, "password": test_password}
+    )
+    assert response.status_code == 201
+    response = client.post(
+        "/login", data={"username": test_email, "password": test_password}
+    )
+    assert response.status_code == 200
+    access_token = response.json().get("access_token")
+    return {"Authorization": f"Bearer {access_token}"}
+
+
+@pytest.fixture
+def register_and_login_second_test_user(client):
+    test_second_user_email = "test1@example.com"
+    test_second_user_password = "password12345"
+    response_second_user = client.post(
+        "/register/",
+        json={"email": test_second_user_email, "password": test_second_user_password},
+    )
+    assert response_second_user.status_code == 201
+
+    response_second_user = client.post(
+        "/login",
+        data={
+            "username": test_second_user_email,
+            "password": test_second_user_password,
+        },
+    )
+    assert response_second_user.status_code == 200
+    access_token = response_second_user.json().get("access_token")
+    return {"Authorization": f"Bearer {access_token}"}
 
 
 app.dependency_overrides[get_session] = get_test_session
