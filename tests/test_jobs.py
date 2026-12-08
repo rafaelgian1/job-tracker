@@ -77,10 +77,15 @@ def test_get_to_same_user_specific_job_returns_200(client, register_and_login_us
     response = client.post("/jobs", headers=register_and_login_user, json=test_job)
     assert response.status_code == 201
 
+    company = test_job["company"]
+    title = test_job["title"]
     job_id = response.json().get("id")
 
     response = client.get(f"/jobs/{job_id}", headers=register_and_login_user)
     assert response.status_code == 200
+    assert job_id == response.json().get("id")
+    assert company == response.json().get("company")
+    assert title == response.json().get("title")
 
 
 def test_patch_to_same_user_specific_job_returns_200(client, register_and_login_user):
@@ -131,3 +136,19 @@ def test_get_all_jobs_for_user_returns_200(client, register_and_login_user):
     for result in response.json():
         results.add(result["company"])
     assert results == companies
+
+
+def test_patch_a_job_with_null_company_returns_422(client, register_and_login_user):
+    response = client.post("/jobs", headers=register_and_login_user, json=test_job)
+    assert response.status_code == 201
+    job_id = response.json().get("id")
+    company = response.json().get("company")
+    response = client.patch(
+        f"/jobs/{job_id}",
+        headers=register_and_login_user,
+        json={"company": None},
+    )
+    assert response.status_code == 422
+    response = client.get(f"/jobs/{job_id}", headers=register_and_login_user)
+    assert response.status_code == 200
+    assert response.json().get("company") == company
