@@ -71,3 +71,63 @@ def test_delete_access_as_a_different_user_returns_404(
     response = client.get(f"/jobs/{job_id}", headers=register_and_login_user)
     assert response.status_code == 200
     assert response.json().get("id") == job_id
+
+
+def test_get_to_same_user_specific_job_returns_200(client, register_and_login_user):
+    response = client.post("/jobs", headers=register_and_login_user, json=test_job)
+    assert response.status_code == 201
+
+    job_id = response.json().get("id")
+
+    response = client.get(f"/jobs/{job_id}", headers=register_and_login_user)
+    assert response.status_code == 200
+
+
+def test_patch_to_same_user_specific_job_returns_200(client, register_and_login_user):
+    response = client.post("/jobs", headers=register_and_login_user, json=test_job)
+    assert response.status_code == 201
+
+    job_id = response.json().get("id")
+    updated_company = "a test company"
+    response = client.patch(
+        f"/jobs/{job_id}",
+        headers=register_and_login_user,
+        json={"company": updated_company},
+    )
+    assert response.status_code == 200
+    assert response.json().get("company") == updated_company
+
+
+def test_delete_to_same_user_specific_job_returns_204(client, register_and_login_user):
+    response = client.post("/jobs", headers=register_and_login_user, json=test_job)
+    assert response.status_code == 201
+
+    job_id = response.json().get("id")
+
+    response = client.delete(f"/jobs/{job_id}", headers=register_and_login_user)
+    assert response.status_code == 204
+
+    response = client.get(f"/jobs/{job_id}", headers=register_and_login_user)
+    assert response.status_code == 404
+
+
+def test_get_all_jobs_for_user_returns_200(client, register_and_login_user):
+    companies = set()
+    results = set()
+    second_test_job = {"company": "company 2", "title": "title 2"}
+
+    response = client.post("/jobs", headers=register_and_login_user, json=test_job)
+    assert response.status_code == 201
+    companies.add(test_job["company"])
+    response = client.post(
+        "/jobs", headers=register_and_login_user, json=second_test_job
+    )
+    assert response.status_code == 201
+    companies.add(second_test_job["company"])
+
+    response = client.get("/jobs", headers=register_and_login_user)
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+    for result in response.json():
+        results.add(result["company"])
+    assert results == companies
