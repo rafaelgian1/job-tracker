@@ -17,10 +17,10 @@ if TYPE_CHECKING:
 class Cv(Base):
     __tablename__ = "cvs"
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    user: Mapped["User"] = relationship(back_populates="cvs")
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    user: Mapped["User"] = relationship(back_populates="cv")
     raw_text: Mapped[str] = mapped_column(nullable=False)
-    extracted_skills: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=True)
+    extracted_skills: Mapped[list[str]]  = mapped_column(ARRAY(String), nullable=True)
     uploaded_at: Mapped[datetime] = mapped_column(default=datetime.now)
     job_analysis: Mapped[list["JobAnalysis"]] = relationship(
             back_populates="cv")

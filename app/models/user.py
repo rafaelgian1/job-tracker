@@ -17,5 +17,5 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(nullable=False)
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
-    cvs: Mapped[list["Cv"]] = relationship(back_populates="user")
+    cv: Mapped["Cv | None"] = relationship(back_populates="user")
     jobs: Mapped[list["Job"]] = relationship(back_populates="user")
