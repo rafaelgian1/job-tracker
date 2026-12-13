@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int
     refresh_token_expire_minutes: int
     redis_url: str
+    fernet_key: str
 
 
 settings = Settings()
