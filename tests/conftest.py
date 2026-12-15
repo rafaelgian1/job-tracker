@@ -8,6 +8,7 @@ from app.auth import token_store
 from app.core.config import settings
 from app.core.database import Base, get_session
 from main import app
+import pymupdf
 
 test_db_url = f"postgresql+psycopg://{settings.postgres_user}:{settings.postgres_password}@{settings.postgres_host}:{settings.postgres_port}/{'job_tracker_test'}"
 test_engine = create_engine(test_db_url, echo=True)
@@ -74,6 +75,21 @@ def register_and_login_second_test_user(client):
     assert response_second_user.status_code == 200
     access_token = response_second_user.json().get("access_token")
     return {"Authorization": f"Bearer {access_token}"}
+
+
+@pytest.fixture
+def pdf():
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((72, 72), "test")
+        return doc.tobytes()
+
+
+@pytest.fixture
+def pdf_without_text():
+    with pymupdf.open() as doc:
+        doc.new_page()
+        return doc.tobytes()
 
 
 app.dependency_overrides[get_session] = get_test_session
