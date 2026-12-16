@@ -22,6 +22,7 @@ def create_tables_in_test_db():
     Base.metadata.drop_all(test_engine)
 
 
+# Used by fastapi to replace get_session during requests with dependency_overrides
 def get_test_session():
     with Session(test_engine) as session:
         yield session
@@ -90,6 +91,13 @@ def pdf_without_text():
     with pymupdf.open() as doc:
         doc.new_page()
         return doc.tobytes()
+
+
+# Used by tests to let them read the database directly
+@pytest.fixture
+def open_session():
+    with Session(test_engine) as session:
+        yield session
 
 
 app.dependency_overrides[get_session] = get_test_session

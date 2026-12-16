@@ -1,3 +1,7 @@
+from sqlalchemy import select
+
+from app.core.encryption import decrypt
+from app.models.cv import Cv
 from app.services.cv import max_size_in_bytes
 
 
@@ -90,3 +94,48 @@ def test_upload_pdf_has_no_text(
     )
     assert response.status_code == 422
     assert response.json() == {"detail": "PDF has no text content!"}
+
+
+def test_raw_text_is_encrypted_in_db(
+    client, register_and_login_second_test_user, pdf, open_session
+):
+    response = client.post(
+        "/cv/upload",
+        headers=register_and_login_second_test_user,
+        files={"upload_file": ("cv.pdf", pdf, "application/pdf")},
+    )
+    assert response.status_code == 201
+    cv_id = response.json().get("id")
+    cv = open_session.get(Cv, cv_id)
+    assert "test" not in cv.raw_text
+    assert decrypt(cv.raw_text) == "test\n"
+
+
+def test_re_upload_keeps_single_row(
+    client, register_and_login_second_test_user, pdf, open_session
+):
+    response = client.post(
+        "/cv/upload",
+        headers=register_and_login_second_test_user,
+        files={"upload_file": ("cv.pdf", pdf, "application/pdf")},
+    )
+    assert response.status_code == 201
+
+    response = client.post(
+        "/cv/upload",
+        headers=register_and_login_second_test_user,
+        files={"upload_file": ("cv.pdf", pdf, "application/pdf")},
+    )
+    assert response.status_code == 201
+    cvs_in_db = open_session.scalars(select(Cv)).all()
+    assert len(cvs_in_db) == 1
+
+
+def test_response_has_no_raw_text(client, register_and_login_second_test_user, pdf):
+    response = client.post(
+        "/cv/upload",
+        headers=register_and_login_second_test_user,
+        files={"upload_file": ("cv.pdf", pdf, "application/pdf")},
+    )
+    assert response.status_code == 201
+    assert "raw_text" not in response.json()
